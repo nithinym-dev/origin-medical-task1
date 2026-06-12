@@ -295,3 +295,262 @@ Nithin Y M
 Python Full Stack Developer & Data Analyst
 
 Origin Medical Research Lab – Role Challenge 1 Submission
+
+---
+
+# Architecture Overview
+
+The solution follows a batch-processing architecture designed for secure healthcare data handling.
+
+## Workflow
+
+Input DICOM Files
+↓
+DICOM De-identification
+↓
+Sanitized DICOM Files
+
+Input PDF Reports
+↓
+PDF De-identification
+↓
+Sanitized PDF Reports
+
+Metadata Extraction
+↓
+SQLite Database
+
+Logging
+↓
+Pipeline Monitoring
+
+Docker Container
+↓
+Portable Deployment
+
+### Components
+
+#### DICOM Processor
+
+Responsible for:
+
+* Reading DICOM files
+* Removing PHI metadata
+* Regenerating UIDs
+* Saving sanitized files
+
+#### PDF Processor
+
+Responsible for:
+
+* Reading PDF reports
+* Detecting sensitive fields
+* Redacting PHI values
+* Saving sanitized reports
+
+#### Metadata Database
+
+Stores non-PHI metadata including:
+
+* Modality
+* Manufacturer
+* Body Part Examined
+* Image Dimensions
+
+#### Logging Layer
+
+Tracks:
+
+* Successful processing
+* Failed processing
+* Pipeline execution summary
+
+#### Docker Layer
+
+Provides a portable and reproducible execution environment.
+
+---
+
+# Configuration Explanation
+
+The current implementation uses local project directories:
+
+* input/dicoms
+* input/pdfs
+* output/sanitized_dicoms
+* output/sanitized_pdfs
+* metadata/metadata.db
+* logs/pipeline.log
+
+For production environments these paths should be externalized using:
+
+* Environment Variables
+* Configuration Files
+* Secret Managers
+
+Example:
+
+INPUT_DICOM_DIR=/data/dicoms
+
+INPUT_PDF_DIR=/data/pdfs
+
+OUTPUT_DIR=/data/output
+
+This approach enables deployment across different environments without modifying source code.
+
+---
+
+# Design Decisions and Trade-offs
+
+## Why pydicom?
+
+pydicom is the industry-standard Python library for DICOM processing and provides direct access to DICOM metadata.
+
+### Trade-off
+
+Simple implementation but not optimized for distributed processing of extremely large datasets.
+
+---
+
+## Why PyMuPDF?
+
+PyMuPDF provides reliable PDF parsing and redaction capabilities.
+
+### Trade-off
+
+Redaction is layout-dependent and may require customization for reports with different templates.
+
+---
+
+## Why SQLite?
+
+SQLite is lightweight and requires no additional infrastructure.
+
+### Trade-off
+
+Suitable for challenge-scale datasets but not ideal for highly concurrent production workloads.
+
+---
+
+## Why Docker?
+
+Docker ensures consistent execution across environments and simplifies deployment.
+
+### Trade-off
+
+Slightly larger storage footprint due to container images.
+
+---
+
+# Monitoring and Observability
+
+The pipeline implements structured logging to monitor execution health.
+
+The following information is recorded:
+
+* Processed files
+* Failed files
+* Error messages
+* Execution summaries
+
+Logs are stored in:
+
+logs/pipeline.log
+
+Benefits include:
+
+* Easier troubleshooting
+* Auditability
+* Operational visibility
+
+For production deployments this can be extended using:
+
+* Prometheus
+* Grafana
+* ELK Stack
+* Cloud Monitoring Services
+
+---
+
+# Optimal System Resource Usage
+
+The pipeline is designed as a batch-processing workflow.
+
+Resource optimization strategies include:
+
+* Processing files one at a time
+* Releasing file handles after processing
+* Using lightweight SQLite storage
+* Avoiding unnecessary in-memory copies
+* Using Docker's minimal Python base image
+
+These decisions help reduce memory usage and improve scalability.
+
+---
+
+# Target Storage Strategy
+
+Sanitized outputs are written to:
+
+* output/sanitized_dicoms
+* output/sanitized_pdfs
+
+These directories represent the target storage location for the challenge.
+
+In production, the same mechanism can be extended to:
+
+* AWS S3
+* Azure Blob Storage
+* Google Cloud Storage
+* Enterprise Object Storage
+
+This separation ensures raw files remain isolated from sanitized outputs.
+
+---
+
+# Multi-Developer Git Workflow
+
+For a production healthcare pipeline, GitFlow is the recommended workflow.
+
+## Branch Structure
+
+main
+
+develop
+
+feature/*
+
+release/*
+
+hotfix/*
+
+## Rationale
+
+### main
+
+Contains production-ready code only.
+
+### develop
+
+Integration branch for completed features.
+
+### feature/*
+
+Used by individual developers for new functionality.
+
+### release/*
+
+Used for testing and preparing production releases.
+
+### hotfix/*
+
+Used to address urgent production issues.
+
+## Benefits
+
+* Supports multiple developers
+* Reduces merge conflicts
+* Provides safer releases
+* Improves traceability and auditability
+
+These characteristics are particularly important for regulated healthcare systems where stability and change control are critical.
